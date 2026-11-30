@@ -10,6 +10,7 @@ class Data
     static java.time.format.DateTimeFormatter TIME = java.time.format.DateTimeFormatter.ofPattern("MM-dd-yyyy HH:mm:ss");
 
     List<String> managers               = new ArrayList<>();
+    List<String> operators              = new ArrayList<>();
     Map<String, Service> services       = new HashMap<>(); // service code to service in O(1)
     ServiceRecordRepository records     = new ServiceRecordRepository();
     MemberRepository members            = new MemberRepository();
@@ -24,6 +25,12 @@ class Data
         for (String line : read("managers.csv")) 
         {
             managers.add(line);
+        }
+
+        // operators.csv has  number
+        for (String line : read("operators.csv")) 
+        {
+            operators.add(line);
         }
 
         // services.csv  is  code,name,feeCents
@@ -60,6 +67,8 @@ class Data
             Provider provider = providers.findProvider(parts[2]);
             Member member = members.findMember(parts[3]);
             Service service = services.get(parts[4]);
+            // skip records whose member/provider/service was deleted, reports can't show them
+            if (member == null || provider == null || service == null) continue;
             records.records.add(new ServiceRecord(serviceDate, received, member, provider, service, parts[5]));
         }
 
@@ -207,6 +216,17 @@ void save(ServiceRecord record){
         text += String.join(",", received, serviceDate, r.provider().number(), r.member().number(), r.service().code(), r.comments())+"\n"; //good designTM
     }
     Data.write(Path.of("data", "records.csv"), text);
+}
+
+// records hold the member/provider objects, so swap in the edited one (csv only stores numbers, no rewrite needed)
+void replaceMember(Member member) {
+    records.replaceAll(r -> !r.member().number().equals(member.number()) ? r
+        : new ServiceRecord(r.serviceDate(), r.receivedDateTime(), member, r.provider(), r.service(), r.comments()));
+}
+
+void replaceProvider(Provider provider) {
+    records.replaceAll(r -> !r.provider().number().equals(provider.number()) ? r
+        : new ServiceRecord(r.serviceDate(), r.receivedDateTime(), r.member(), provider, r.service(), r.comments()));
 }
 
 //last day - 6 days = billing week 

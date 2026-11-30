@@ -1,3 +1,6 @@
 code,name,feeCents
-1,cat provider consultation,9999
-2,dentistry apt.,67
+100001,cat provider consultation,9999
+100002,dentistry apt.,67
+100100,General Consultation,5000
+100200,Physical Therapy,7500
+100300,Health Assessment,10000
